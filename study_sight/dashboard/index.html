@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Sight</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1c1f24; --muted:#6b7280; --free:#16a34a; --busy:#dc2626; --line:#e5e7eb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111317; --card:#1b1e24; --text:#e8eaed; --muted:#9aa0a9; --free:#34d399; --busy:#f87171; --line:#2c3038; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 system-ui,sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.25rem; margin:0 0 12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .summary { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .big { font-size:2.5rem; font-weight:700; color:var(--free); }
+  .big.none { color:var(--busy); }
+  .muted { color:var(--muted); font-size:.875rem; }
+  .stale { color:var(--busy); }
+  svg { width:100%; height:auto; max-height:60vh; display:block; }
+  .seat { stroke-width:2; transition:fill .4s; }
+  .seat.free { fill:var(--free); stroke:var(--free); fill-opacity:.35; }
+  .seat.occupied { fill:var(--busy); stroke:var(--busy); fill-opacity:.45; }
+  .seat.unknown { fill:var(--muted); stroke:var(--muted); fill-opacity:.2; }
+  text { fill:var(--text); font-weight:600; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
+  .list { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:8px; }
+  .chip { border:1px solid var(--line); border-radius:8px; padding:8px 10px; display:flex; justify-content:space-between; }
+  .dot { width:10px; height:10px; border-radius:50%; align-self:center; background:var(--muted); }
+  .dot.free { background:var(--free); } .dot.occupied { background:var(--busy); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Study Sight &ndash; seat availability</h1>
+  <div class="card summary">
+    <span id="free" class="big">–</span>
+    <span id="of" class="muted"></span>
+    <span id="updated" class="muted" style="margin-left:auto"></span>
+  </div>
+  <div class="card"><svg id="map" role="img" aria-label="Seat map"></svg></div>
+  <div class="card"><div id="list" class="list"></div></div>
+</main>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const map = document.getElementById("map"), list = document.getElementById("list");
+let seats = [], els = {}, chips = {};
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e); return e;
+}
+
+async function loadSeats() {
+  const r = await fetch("/api/seats"); if (!r.ok) throw new Error("seats.json missing");
+  seats = (await r.json()).seats;
+  const xs = seats.flatMap(s => s.polygon.map(p => p[0])), ys = seats.flatMap(s => s.polygon.map(p => p[1]));
+  const pad = 20, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
+  map.setAttribute("viewBox", `${x0} ${y0} ${Math.max(...xs) + pad - x0} ${Math.max(...ys) + pad - y0}`);
+  map.replaceChildren(); list.replaceChildren();
+  const fs = Math.max(14, (Math.max(...xs) - Math.min(...xs)) / 40);
+  for (const s of seats) {
+    el("polygon", { points: s.polygon.map(p => p.join(",")).join(" "), class: "seat unknown" }, map);
+    els[s.id] = map.lastChild;
+    const cx = s.polygon.reduce((a, p) => a + p[0], 0) / s.polygon.length;
+    const cy = s.polygon.reduce((a, p) => a + p[1], 0) / s.polygon.length;
+    const t = el("text", { x: cx, y: cy, "font-size": fs }, map); t.textContent = s.id;
+    const c = document.createElement("div"); c.className = "chip";
+    c.innerHTML = `<span>${s.id}</span><span class="dot"></span>`;
+    list.appendChild(c); chips[s.id] = c.querySelector(".dot");
+  }
+}
+
+async function refresh() {
+  const free = document.getElementById("free"), upd = document.getElementById("updated");
+  try {
+    if (!seats.length) await loadSeats();
+    const r = await fetch("/api/status"); if (!r.ok) throw new Error("no status yet – is seat_monitor.py running?");
+    const st = await r.json();
+    for (const s of seats) {
+      const v = st.seats[s.id] || "unknown";
+      els[s.id].setAttribute("class", "seat " + v);
+      chips[s.id].setAttribute("class", "dot " + v);
+    }
+    free.textContent = st.free; free.classList.toggle("none", st.free === 0);
+    document.getElementById("of").textContent = `free of ${st.total} seats`;
+    const age = (Date.now() - new Date(st.updated).getTime()) / 1000;
+    upd.textContent = age > 30 ? `stale – last update ${Math.round(age)}s ago` : "live";
+    upd.className = "muted" + (age > 30 ? " stale" : "");
+  } catch (e) {
+    free.textContent = "–"; upd.textContent = e.message; upd.className = "muted stale";
+  }
+}
+refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>

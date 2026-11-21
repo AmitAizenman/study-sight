@@ -1,0 +1,4 @@
+# Core: seat monitor, dashboard server, seat tools
+ultralytics>=8.4
+opencv-python>=4.9
+numpy

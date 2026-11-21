@@ -1,0 +1,6 @@
+# Extra packages for the promo video tools (business)
+-r requirements.txt
+pillow
+python-bidi
+imageio-ffmpeg
+playwright

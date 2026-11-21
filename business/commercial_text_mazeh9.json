@@ -1,0 +1,116 @@
+{
+  "en": {
+    "h1": "See every seat.",
+    "h2": "In real time.",
+    "rows": [
+      [
+        "Real-time recognition",
+        "Detects people and updates availability every second."
+      ],
+      [
+        "Live availability",
+        "Free or occupied, seat by seat, on any screen."
+      ],
+      [
+        "Works with your cameras",
+        "Standard fixed cameras. No special hardware."
+      ],
+      [
+        "Private by design",
+        "Stores seat status only, never images."
+      ]
+    ],
+    "closing": "Know every seat. Instantly.",
+    "tagline": "Every seat. In real time.",
+    "ui_label": "YOUR LIVE DASHBOARD",
+    "ui_title": "One glance. Every seat.",
+    "ui_bar": "Study area · Live",
+    "ui_avail": "AVAILABLE NOW",
+    "ui_of": "of {n} seats",
+    "ui_free_now": "FREE RIGHT NOW",
+    "ui_map": "SEAT MAP",
+    "ui_live": "Live",
+    "ui_free": "Free",
+    "ui_busy": "Occupied",
+    "ui_none": "Fully occupied",
+    "ui_more": "+{n} more",
+    "ui_sub": "Live availability",
+    "ui_free_seats": "free seats",
+    "ui_sub1": "Young people across the city can see it, before they even leave home.",
+    "ui_chips": [
+      "On any phone or computer",
+      "Updated every second",
+      "Find a free seat before you go"
+    ],
+    "site_p1": [
+      "ON YOUR WEBSITE",
+      "Your site, as it looks today."
+    ],
+    "site_p2": [
+      "ONE NEW CATEGORY",
+      "Live overview, added to your menu."
+    ],
+    "site_p3": [
+      "INSIDE YOUR SITE",
+      "Live availability, in your own look."
+    ],
+    "site_concept": "Concept preview, not the live site"
+  },
+  "he": {
+    "h1": "רואים כל מושב.",
+    "h2": "בזמן אמת.",
+    "rows": [
+      [
+        "זיהוי בזמן אמת",
+        "מזהה אנשים ומעדכן זמינות בכל שנייה."
+      ],
+      [
+        "זמינות חיה",
+        "פנוי או תפוס, מושב אחר מושב, בכל מסך."
+      ],
+      [
+        "עובד עם המצלמות שלכם",
+        "מצלמות קבועות רגילות. בלי חומרה מיוחדת."
+      ],
+      [
+        "פרטיות מובנית",
+        "נשמר רק מצב המושב — אף פעם לא תמונות."
+      ]
+    ],
+    "closing": "יודעים כל מושב. מיד.",
+    "tagline": "כל מושב. בזמן אמת.",
+    "ui_label": "הדשבורד החי שלכם",
+    "ui_title": "מבט אחד. כל מושב.",
+    "ui_bar": "אזור לימוד · חי",
+    "ui_avail": "פנויים עכשיו",
+    "ui_of": "מתוך {n} מושבים",
+    "ui_free_now": "פנוי כרגע",
+    "ui_map": "מפת מושבים",
+    "ui_live": "חי",
+    "ui_free": "פנוי",
+    "ui_busy": "תפוס",
+    "ui_none": "הכול תפוס",
+    "ui_more": "עוד {n}",
+    "ui_sub": "זמינות בזמן אמת",
+    "ui_free_seats": "מושבים פנויים",
+    "ui_sub1": "צעירים וצעירות בעיר רואים אותו, עוד לפני שיוצאים מהבית.",
+    "ui_chips": [
+      "בכל טלפון או מחשב",
+      "מתעדכן בכל שנייה",
+      "מוצאים מושב פנוי לפני שיוצאים"
+    ],
+    "site_p1": [
+      "באתר שלכם",
+      "האתר שלכם, כפי שהוא היום."
+    ],
+    "site_p2": [
+      "קטגוריה חדשה אחת",
+      "סקירה חיה, בתפריט שלכם."
+    ],
+    "site_p3": [
+      "בתוך האתר שלכם",
+      "זמינות בזמן אמת, בעיצוב שלכם."
+    ],
+    "site_concept": "הדמיה, לא האתר הפעיל"
+  }
+}
