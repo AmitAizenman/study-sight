@@ -15,10 +15,16 @@ Run everything from the project root with `.venv/bin/python -m ...`.
 Use the short lowercase institution name as the folder and file prefix. Keep older versions; never overwrite an approved file without asking.
 The privacy slide stays on (never pass `--no-privacy`). Keep its wording simple: the audience is non-technical.
 
+## Where files go
+
+- **Capture scripts:** always `business/captures/<client>_capture.py` (never directly in `business/`). Run them as `python -m business.captures.<client>_capture`. New ones copy the closest script in that folder.
+- **Screenshots and meta:** `business/assets/<client>/` (git-ignored).
+- **Videos:** `business/pitches/<client>/<client>-Study-Sight.mp4` (git-ignored).
+
 ## Steps
 
 1. **Probe the client page** with Playwright (`channel="chrome"`, 1920x1080). Look for: where a menu item can be added (top bar, side menu, tab row), the fonts and brand colors, the h1, the breadcrumb, and floating widgets (cookie bar, chat bubble, accessibility button, WhatsApp).
-2. **Write `business/<client>_capture.py`** by copying the closest existing one: `colman_capture.py` (top menu bar), `shenkar_capture.py` (side menu), `hit_capture.py` (tab row), `mta_capture.py` / `smkb_capture.py` (side menu), `biu_capture.py` (built from your own screenshot). It saves screenshots and `meta_he.json` into `business/assets/<client>/`.
+2. **Write `business/captures/<client>_capture.py`** by copying the closest existing one: `colman_capture.py` (top menu bar), `shenkar_capture.py` (side menu), `hit_capture.py` (tab row), `mta_capture.py` / `smkb_capture.py` (side menu), `biu_capture.py` (built from your own screenshot). It saves screenshots and `meta_he.json` into `business/assets/<client>/`.
 3. **Capture** with the cached dashboard states (49 and 46 free seats occur in the library clip):
    ```bash
    .venv/bin/python -m business.<client>_capture --seats configs/seats/cam3.json --out business/assets/<client> \

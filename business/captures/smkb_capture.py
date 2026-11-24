@@ -1,9 +1,10 @@
-"""Capture a concept mock-up of a "Live seat availability" page inside the Shenkar College library site.
+"""Capture a concept mock-up of a "Live seat availability" page inside the Seminar HaKibbutzim (SMKB) library site.
 
-Loads the real public page (shenkar.ac.il/library) in headless Chrome, injects one new item in the side
-menu plus a seat-availability view that follows the site's own look (HadassahFriedlaender/Assistant fonts, red accents, right-hand side menu), and saves screenshots + meta for business.commercial (--site-assets).
+Loads the real public page (smkb.ac.il/library/services/) in headless Chrome, injects one new item in the side
+menu plus a seat-availability view that follows the site's own look (Foodi/Assistant fonts, green accents, grey
+sidebar), and saves screenshots + meta for business.commercial (--site-assets).
 
-  python -m business.shenkar_capture --seats configs/seats/classroom.json --out business/assets/shenkar \
+  python -m business.captures.smkb_capture --seats configs/seats/classroom.json --out business/assets/smkb \
       --cache runtime/mazeh9_dash_noblur_he.pkl --states 23,21
 
 Output is a CONCEPT mock-up, not the real site.
@@ -15,10 +16,10 @@ import pickle
 
 from playwright.sync_api import sync_playwright
 
-HOME = "https://www.shenkar.ac.il/library/"
-SHOW_URL, LIVE_URL = "shenkar.ac.il/library", "shenkar.ac.il/library/live-seats"
-GREEN, GREY, INK = "#a20627", "#e3e3e3", "#1a1a1a"
-ACCENT_BGR = [39, 6, 162]  # GREEN as BGR, used by commercial.py for the highlight rings
+HOME = "https://www.smkb.ac.il/library/services/"
+SHOW_URL, LIVE_URL = "smkb.ac.il/library/services", "smkb.ac.il/library/live-seats"
+GREEN, GREY, INK = "#3dae51", "#d9dee0", "#000000"
+ACCENT_BGR = [81, 174, 61]  # GREEN as BGR, used by commercial.py for the highlight rings
 
 STR = {
     "he": dict(
@@ -35,9 +36,9 @@ STR = {
         note_t="Note:", note="Updates automatically. No images are stored, only seat status."),
 }
 
-HIDE = ".cmplz-cookiebanner,#cmplz-cookiebanner-container,.cmplz-btn,.footerPopup-close,.footer-popup-legal-text{display:none!important}"
+HIDE = "#twb-consent-banner{display:none!important}"
 CSS = f"""<style>
-#lv{{color:{INK};padding-top:10px;font-family:Assistant,HadassahFriedlaender,Arial,sans-serif}}
+#lv{{color:{INK};padding-top:10px}}
 #lv h2{{font-size:34px;font-weight:700;margin:0 0 4px}}
 #lv .lv-intro{{font-size:18px;margin:0 0 16px}}
 #lv .lv-grid{{display:flex;gap:20px;align-items:stretch}}
@@ -94,22 +95,13 @@ def page_html(L, seats, state):
 
 
 NAV_JS = """(label) => {
-  const first = document.querySelector('.toc-list li');
-  const li = first.cloneNode(true); li.id = 'live-overview-item';
-  const a = li.querySelector('a'); a.href = '#'; a.textContent = label;
-  first.parentElement.insertBefore(li, first);
-}"""
-
-HIDE_FIXED = """() => document.querySelectorAll('body *').forEach(e => {
-  const s = getComputedStyle(e), r = e.getBoundingClientRect();
-  if (s.position === 'fixed' && r.width > 0 && r.x > 1500 && r.y > 700) e.style.display = 'none';
-})"""
-
-SHRINK_HERO = """() => {
-  const sec = document.querySelector('.acf-hero-slider');
-  const hdr = sec.querySelector('.hero-slider-header');
-  [...sec.querySelectorAll('*')].forEach(e => { if (!hdr.contains(e) && !e.contains(hdr)) e.style.display = 'none'; });
-  sec.style.cssText += ';height:300px!important;min-height:0!important;overflow:hidden';
+  const items = [...document.querySelectorAll('.sideMenuContainer > ul > li')];
+  const tpl = items.find(x => x.textContent.includes('מאגרי מידע'));
+  const li = tpl.cloneNode(true); li.id = 'live-overview-item';
+  li.querySelectorAll('ul').forEach(u => u.remove());
+  const a = li.querySelector('a'); a.href = '#';
+  [...a.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).forEach(n => n.textContent = label);
+  tpl.parentElement.insertBefore(li, tpl);
 }"""
 
 
@@ -121,32 +113,29 @@ def rect(pg, sel):
 def capture(lang, seats, states, out):
     L = STR[lang]
     meta = {"lang": lang, "files": {}, "url": SHOW_URL, "url_live": LIVE_URL, "accent_bgr": ACCENT_BGR,
-            "nav_zoom": 0.80, "caption_band": 0.62}
+            "nav_zoom": 0.75, "caption_band": 0.7}
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome", headless=True)
         pg = b.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=2)
 
         def shot(name):
             path = os.path.join(out, name)
-            pg.evaluate(HIDE_FIXED)
-            pg.mouse.move(8, 540)
+            pg.mouse.move(1000, 1070)
             pg.wait_for_timeout(350)
             pg.screenshot(path=path)
             return name
 
         def load(url):
             pg.goto(url, wait_until="networkidle", timeout=60000)
-            pg.wait_for_timeout(4500)
+            pg.wait_for_timeout(1500)
             pg.add_style_tag(content=HIDE)
-            pg.evaluate(SHRINK_HERO)
-            pg.wait_for_timeout(800)
 
         # --- home: before / after (new menu item) / hover
         load(HOME)
         if lang == "he":
             meta["files"]["home_before"] = shot("home_before.png")
         pg.evaluate(NAV_JS, L["menu"])
-        pg.wait_for_timeout(1500)
+        pg.wait_for_timeout(300)
         meta["files"]["home_after"] = shot(f"home_after_{lang}.png")
         meta["nav_item"] = rect(pg, "#live-overview-item a")
         pg.hover("#live-overview-item a")
@@ -158,20 +147,31 @@ def capture(lang, seats, states, out):
         load(HOME)
         pg.evaluate(NAV_JS, L["menu"])
         pg.evaluate("""(L) => {
-          document.querySelector('#live-overview-item a').style.cssText += ';font-weight:700;color:#a20627';
-          document.querySelector('h1').textContent = L.title;
+          // old active entry -> plain item; new entry -> active (green circle), as the site marks the current page
+          const first = document.querySelector('.sideMenuContainer > ul > li a');
+          first.style.cssText += ';color:#000;font-weight:400';
+          const fs = first.querySelector('svg');
+          if (fs) { fs.style.background = 'transparent'; fs.style.fill = '#3dae51'; fs.querySelectorAll('path').forEach(x => x.style.fill = '#3dae51'); }
+          const a = document.querySelector('#live-overview-item a');
+          a.style.cssText += ';font-weight:700;color:#3dae51';
+          const ns = a.querySelector('svg');
+          if (ns) { ns.style.background = '#3dae51'; ns.style.fill = '#fff'; ns.style.borderRadius = '50%'; }
+          document.querySelector('h1').textContent = L.menu;
+          const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          for (let n = w.nextNode(); n; n = w.nextNode()) {
+            if (n.textContent.trim() === 'הספרייה לשירותך' && n.parentElement.getBoundingClientRect().y < 200) n.textContent = L.menu;
+          }
           document.title = L.title;
         }""", L)
         for k, st in enumerate(states):
             pg.evaluate("""(h) => {
-              const c = document.querySelector('#right-sidebar').parentElement.querySelector('.col-sm-10');
-              c.innerHTML = h;
+              document.querySelector('div.z-10.col-span-9').innerHTML = h;
               document.documentElement.scrollTop = 0;
             }""", page_html(L, seats, st))
             pg.wait_for_timeout(500)
             if k == 0:
                 meta["big"] = rect(pg, "#lv-big")
-                meta["map"] = rect(pg, ".lv-map svg")
+                meta["map"] = rect(pg, ".lv-mapcard svg")
             meta["files"][f"live_{k}"] = shot(f"live_{lang}_{k}.png")
         b.close()
     with open(os.path.join(out, f"meta_{lang}.json"), "w") as f:
@@ -182,7 +182,7 @@ def capture(lang, seats, states, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seats", required=True)
-    ap.add_argument("--out", default="business/assets/shenkar")
+    ap.add_argument("--out", default="business/assets/smkb")
     ap.add_argument("--states", default="23,21", help="comma list: number of FREE seats for each page state")
     ap.add_argument("--langs", default="he,en")
     ap.add_argument("--cache", help="the --cache file written by commercial.py: page states are taken from the video's own run")

@@ -1,25 +1,29 @@
-"""Capture a concept mock-up of a "Live seat availability" page inside the Seminar HaKibbutzim (SMKB) library site.
+"""Capture a concept mock-up of a "Live seat availability" view for the Bar-Ilan University Libraries site (lib.biu.ac.il).
 
-Loads the real public page (smkb.ac.il/library/services/) in headless Chrome, injects one new item in the side
-menu plus a seat-availability view that follows the site's own look (Foodi/Assistant fonts, green accents, grey
-sidebar), and saves screenshots + meta for business.commercial (--site-assets).
+The real site blocks automated browsers (bot check), so this builds the mock-up from a screenshot you saved yourself:
+business/assets/biu/home.png (the library home page, full width). It re-renders that screenshot in Chrome, adds a new
+menu item in the green menu bar and a seat-availability view under the real header, and saves screenshots + meta for
+business.commercial (--site-assets).
 
-  python -m business.smkb_capture --seats configs/seats/classroom.json --out business/assets/smkb \
-      --cache runtime/mazeh9_dash_noblur_he.pkl --states 23,21
+  python -m business.captures.biu_capture --seats configs/seats/cam3.json --out business/assets/biu \
+      --cache runtime/cam3_gate_dash_noblur_he.pkl --states 49,46 --langs he
 
 Output is a CONCEPT mock-up, not the real site.
 """
 import argparse
+import base64
 import json
 import os
 import pickle
 
+import cv2
 from playwright.sync_api import sync_playwright
 
-HOME = "https://www.smkb.ac.il/library/services/"
-SHOW_URL, LIVE_URL = "smkb.ac.il/library/services", "smkb.ac.il/library/live-seats"
-GREEN, GREY, INK = "#3dae51", "#d9dee0", "#000000"
-ACCENT_BGR = [81, 174, 61]  # GREEN as BGR, used by commercial.py for the highlight rings
+SHOW_URL, LIVE_URL = "lib.biu.ac.il", "lib.biu.ac.il/live-seats"
+GREEN, GREY, INK = "#2c673c", "#d9dee0", "#0c2712"
+ACCENT_BGR = [227, 203, 140]  # light blue (#8ccbe3) as BGR: the ring must stand out on the green menu bar
+HEADER_ORIG_H, HOME_ORIG_H = 364, 1388  # rows of home.png: header + menu bar / header + hero (below that: window edge)
+FONT = '<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">'
 
 STR = {
     "he": dict(
@@ -36,9 +40,8 @@ STR = {
         note_t="Note:", note="Updates automatically. No images are stored, only seat status."),
 }
 
-HIDE = "#twb-consent-banner{display:none!important}"
 CSS = f"""<style>
-#lv{{color:{INK};padding-top:10px}}
+#lv{{color:{INK};padding-top:10px;font-family:Heebo,"Arial Hebrew",Arial,sans-serif}}
 #lv h2{{font-size:34px;font-weight:700;margin:0 0 4px}}
 #lv .lv-intro{{font-size:18px;margin:0 0 16px}}
 #lv .lv-grid{{display:flex;gap:20px;align-items:stretch}}
@@ -94,15 +97,39 @@ def page_html(L, seats, state):
 </div>"""
 
 
-NAV_JS = """(label) => {
-  const items = [...document.querySelectorAll('.sideMenuContainer > ul > li')];
-  const tpl = items.find(x => x.textContent.includes('מאגרי מידע'));
-  const li = tpl.cloneNode(true); li.id = 'live-overview-item';
-  li.querySelectorAll('ul').forEach(u => u.remove());
-  const a = li.querySelector('a'); a.href = '#';
-  [...a.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).forEach(n => n.textContent = label);
-  tpl.parentElement.insertBefore(li, tpl);
-}"""
+
+BASE = """<style>html,body{margin:0;padding:0;background:#f3f4f8}
+#pg{position:relative;width:1920px;height:1080px;overflow:hidden;background:#f3f4f8;font-family:Heebo,"Arial Hebrew",Arial,sans-serif}
+#pg img{display:block;width:1920px}
+#live-overview-item{position:absolute;top:184px;height:40px;right:1167px;width:142px;display:flex;align-items:center;justify-content:center;
+  color:#f6faf1;font-size:19px;font-weight:500;white-space:nowrap}
+#live-overview-item.hover{color:#8ccbe3;border-bottom:3px solid #8ccbe3}
+#live-overview-item.active{color:#fff;font-weight:700;border-bottom:3px solid #8ccbe3}
+#nav-cover{position:absolute;top:178px;left:560px;width:230px;height:54px;background:#2c673c}
+#lv-wrap{position:absolute;top:232px;left:0;width:1920px;height:848px;background:#f6faf1}
+#lv-title{padding:30px 240px 0;font-size:54px;font-weight:800;color:#0c2712;text-align:right}
+#lv-body{padding:14px 240px 0}
+#lv h2{display:none}
+#lv-foot{position:absolute;left:0;bottom:0;width:1920px;height:70px;background:#18402a}
+</style>"""
+
+
+def b64(path, rows=None):
+    im = cv2.imread(path)
+    if rows:
+        im = im[:rows]
+    ok, buf = cv2.imencode(".png", im)
+    return "data:image/png;base64," + base64.b64encode(buf).decode()
+
+
+def page(img, item=None, live=None):
+    it = f'<div id="live-overview-item" class="{item[1]}">{item[0]}</div>' if item else ""
+    cover = ""
+    lv = ""
+    if live:
+        title, body = live
+        lv = f'<div id="lv-wrap"><div id="lv-title" dir="rtl">{title}</div><div id="lv-body">{body}</div><div id="lv-foot"></div></div>'
+    return f"<!doctype html><html><head><meta charset=utf-8>{FONT}{BASE}{CSS}</head><body><div id=pg><img src=\"{img}\">{cover}{it}{lv}</div></body></html>"
 
 
 def rect(pg, sel):
@@ -110,68 +137,38 @@ def rect(pg, sel):
         return {x:b.x,y:b.y,w:b.width,h:b.height}}""", sel)
 
 
-def capture(lang, seats, states, out):
+def capture(lang, seats, states, out, src):
     L = STR[lang]
+    full, head = b64(src, HOME_ORIG_H), b64(src, HEADER_ORIG_H)
     meta = {"lang": lang, "files": {}, "url": SHOW_URL, "url_live": LIVE_URL, "accent_bgr": ACCENT_BGR,
-            "nav_zoom": 0.75, "caption_band": 0.7}
+            "nav_zoom": 0.80, "caption_band": 0.92}
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome", headless=True)
         pg = b.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=2)
 
+        def show(html):
+            pg.set_content(html, wait_until="networkidle")
+            pg.evaluate("document.fonts.ready")
+            pg.wait_for_timeout(600)
+
         def shot(name):
             path = os.path.join(out, name)
-            pg.mouse.move(1000, 1070)
-            pg.wait_for_timeout(350)
             pg.screenshot(path=path)
             return name
 
-        def load(url):
-            pg.goto(url, wait_until="networkidle", timeout=60000)
-            pg.wait_for_timeout(1500)
-            pg.add_style_tag(content=HIDE)
-
-        # --- home: before / after (new menu item) / hover
-        load(HOME)
+        show(page(full))
         if lang == "he":
             meta["files"]["home_before"] = shot("home_before.png")
-        pg.evaluate(NAV_JS, L["menu"])
-        pg.wait_for_timeout(300)
+        show(page(full, (L["menu"], "")))
         meta["files"]["home_after"] = shot(f"home_after_{lang}.png")
-        meta["nav_item"] = rect(pg, "#live-overview-item a")
-        pg.hover("#live-overview-item a")
-        pg.wait_for_timeout(500)
-        pg.screenshot(path=os.path.join(out, f"home_hover_{lang}.png"))
-        meta["files"]["home_hover"] = f"home_hover_{lang}.png"
-
-        # --- the live view: new item active, hero title and breadcrumb renamed
-        load(HOME)
-        pg.evaluate(NAV_JS, L["menu"])
-        pg.evaluate("""(L) => {
-          // old active entry -> plain item; new entry -> active (green circle), as the site marks the current page
-          const first = document.querySelector('.sideMenuContainer > ul > li a');
-          first.style.cssText += ';color:#000;font-weight:400';
-          const fs = first.querySelector('svg');
-          if (fs) { fs.style.background = 'transparent'; fs.style.fill = '#3dae51'; fs.querySelectorAll('path').forEach(x => x.style.fill = '#3dae51'); }
-          const a = document.querySelector('#live-overview-item a');
-          a.style.cssText += ';font-weight:700;color:#3dae51';
-          const ns = a.querySelector('svg');
-          if (ns) { ns.style.background = '#3dae51'; ns.style.fill = '#fff'; ns.style.borderRadius = '50%'; }
-          document.querySelector('h1').textContent = L.menu;
-          const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-          for (let n = w.nextNode(); n; n = w.nextNode()) {
-            if (n.textContent.trim() === 'הספרייה לשירותך' && n.parentElement.getBoundingClientRect().y < 200) n.textContent = L.menu;
-          }
-          document.title = L.title;
-        }""", L)
+        meta["nav_item"] = rect(pg, "#live-overview-item")
+        show(page(full, (L["menu"], "hover")))
+        meta["files"]["home_hover"] = shot(f"home_hover_{lang}.png")
         for k, st in enumerate(states):
-            pg.evaluate("""(h) => {
-              document.querySelector('div.z-10.col-span-9').innerHTML = h;
-              document.documentElement.scrollTop = 0;
-            }""", page_html(L, seats, st))
-            pg.wait_for_timeout(500)
+            show(page(head, (L["menu"], "active"), (L["title"], page_html(L, seats, st))))
             if k == 0:
                 meta["big"] = rect(pg, "#lv-big")
-                meta["map"] = rect(pg, ".lv-mapcard svg")
+                meta["map"] = rect(pg, ".lv-map svg")
             meta["files"][f"live_{k}"] = shot(f"live_{lang}_{k}.png")
         b.close()
     with open(os.path.join(out, f"meta_{lang}.json"), "w") as f:
@@ -182,8 +179,9 @@ def capture(lang, seats, states, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seats", required=True)
-    ap.add_argument("--out", default="business/assets/smkb")
-    ap.add_argument("--states", default="23,21", help="comma list: number of FREE seats for each page state")
+    ap.add_argument("--out", default="business/assets/biu")
+    ap.add_argument("--src", default="business/assets/biu/home.png", help="your own screenshot of lib.biu.ac.il")
+    ap.add_argument("--states", default="49,46", help="comma list: number of FREE seats for each page state")
     ap.add_argument("--langs", default="he,en")
     ap.add_argument("--cache", help="the --cache file written by commercial.py: page states are taken from the video's own run")
     args = ap.parse_args()
@@ -201,7 +199,7 @@ def main():
     else:
         states = [[i >= (len(seats) - w) for i in range(len(seats))] for w in wanted]
     for lang in args.langs.split(","):
-        capture(lang, seats, states, args.out)
+        capture(lang, seats, states, args.out, args.src)
         print("captured", lang)
 
 

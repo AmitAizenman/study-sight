@@ -52,7 +52,7 @@ Three decoupled stages that communicate only through JSON files:
 
 ### Other
 
-- `business/` (about 2,600 lines) holds everything for marketing: the pitch/commercial video generators and per-client website-capture scripts (`*_capture.py`), the video text (`commercial_text*.json`), brand and client screenshots in `assets/`, and the rendered videos in `pitches/<client>/`. It is not part of the monitoring path and needs `business/requirements.txt` (plus Google Chrome for `ariela_capture.py`).
+- `business/` (about 2,600 lines) holds everything for marketing: the pitch/commercial video generators and per-client website-capture scripts (`captures/*_capture.py`), the video text (`commercial_text*.json`), brand and client screenshots in `assets/`, and the rendered videos in `pitches/<client>/`. It is not part of the monitoring path and needs `business/requirements.txt` (plus Google Chrome for `ariela_capture.py`).
 
 ## Privacy and git-ignored data
 

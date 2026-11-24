@@ -3,7 +3,7 @@
 Loads the real public pages in headless Chrome, injects a new menu item and a seat-availability
 page built with the site's own markup and styles, and saves screenshots for the commercial.
 
-  python -m business.ariela_capture --seats configs/seats/classroom.json --out business/assets/ariela --states 23,21
+  python -m business.captures.ariela_capture --seats configs/seats/classroom.json --out business/assets/ariela --states 23,21
 
 Nothing is submitted to the site; the changes exist only in the local browser session.
 Output is a CONCEPT mock-up, not the real site.

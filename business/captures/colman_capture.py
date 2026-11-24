@@ -3,7 +3,7 @@
 Loads the real public page (colman.ac.il/library/library-info) in headless Chrome, injects one new item in the side
 menu plus a seat-availability view that follows the site's own look (AlmoniDlAAA font, blue accents, new item in the blue top menu bar), and saves screenshots + meta for business.commercial (--site-assets).
 
-  python -m business.colman_capture --seats configs/seats/classroom.json --out business/assets/colman \
+  python -m business.captures.colman_capture --seats configs/seats/classroom.json --out business/assets/colman \
       --cache runtime/mazeh9_dash_noblur_he.pkl --states 23,21
 
 Output is a CONCEPT mock-up, not the real site.

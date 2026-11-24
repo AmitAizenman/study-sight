@@ -1,11 +1,10 @@
-"""Capture a concept mock-up of a "Live seat availability" page inside the Givatayim municipal libraries page
-(the page that lists Yad LaBanim library among others).
+"""Capture a concept mock-up of a "Live seat availability" tab inside the Afeka College library page.
 
-Loads the real public page in headless Chrome, injects one new item in the side menu plus a seat-availability
-view that follows the site's own look (Rubik, navy header, green headings), and saves screenshots + meta for
-business.commercial (--site-assets). Same output layout as ariela_capture.py.
+Loads the real public page in headless Chrome, injects one new tab in the page's sub-navigation plus a
+seat-availability view that follows the site's own look (RAG Sans, teal accents, white sections), and saves
+screenshots + meta for business.commercial (--site-assets). Same output layout as ariela_capture.py.
 
-  python -m business.yadlabanim_capture --seats configs/seats/classroom.json --out business/assets/yadlabanim \
+  python -m business.captures.afeka_capture --seats configs/seats/classroom.json --out business/assets/afeka \
       --cache runtime/mazeh9_dash_noblur_he.pkl --states 23,21
 
 Output is a CONCEPT mock-up, not the real site.
@@ -17,52 +16,52 @@ import pickle
 
 from playwright.sync_api import sync_playwright
 
-HOME = "https://www.givatayim.muni.il/%D7%A1%D7%A4%D7%A8%D7%99%D7%95%D7%AA-%D7%A2%D7%99%D7%A8%D7%95%D7%A0%D7%99%D7%95%D7%AA/"
-SHOW_URL, LIVE_URL = "givatayim.muni.il/libraries", "givatayim.muni.il/libraries/live-seats"  # ASCII: the address-bar font has no Hebrew
-GREEN, GREY, INK = "#318f78", "#d9dee0", "#212529"
-ACCENT_BGR = [120, 143, 49]  # GREEN as BGR, used by commercial.py for the highlight rings
+HOME = "https://www.afeka.ac.il/student-experience/student-services/library/"
+SHOW_URL, LIVE_URL = "afeka.ac.il/library", "afeka.ac.il/library/live-seats"
+GREEN, GREY, INK = "#14967d", "#d9dee0", "#00000b"
+ACCENT_BGR = [125, 150, 20]  # GREEN as BGR, used by commercial.py for the highlight rings
 
 STR = {
     "he": dict(
-        dir="rtl", align="right", menu="זמינות מושבים", title="זמינות מושבים בזמן אמת", h2="ספריית יד לבנים",
-        intro="כמה מושבים פנויים עכשיו באזורי הלימוד. המידע מתעדכן אוטומטית.",
+        dir="rtl", align="right", menu="זמינות מושבים", title="זמינות מושבים בזמן אמת", h2="זמינות מושבים בזמן אמת",
+        intro="כמה מושבים פנויים עכשיו באזורי הלימוד בספרייה. המידע מתעדכן אוטומטית.",
         avail="פנויים עכשיו", of="מתוך {n} מושבים", free="פנוי", busy="תפוס", map="מפת מושבים",
         live="חי", upd="עודכן עכשיו",
         note_t="שימו לב:", note="המידע מתעדכן אוטומטית. לא נשמרות תמונות, רק מצב המושבים."),
     "en": dict(
-        dir="ltr", align="left", menu="Seat availability", title="Live seat availability", h2="Yad LaBanim Library",
-        intro="How many seats are free right now in the study areas. Updated automatically.",
+        dir="ltr", align="left", menu="Seat availability", title="Live seat availability", h2="Live seat availability",
+        intro="How many seats are free right now in the library's study areas. Updated automatically.",
         avail="Free right now", of="of {n} seats", free="Free", busy="Occupied", map="Seat map",
         live="Live", upd="Updated just now",
         note_t="Note:", note="Updates automatically. No images are stored, only seat status."),
 }
 
-HIDE = "#cookie-banner,.bNagish,.bNagish-toggle{display:none!important}"
+HIDE = ("html,body,#wrapper,#main{background:#fff!important}.sticky-form-closed,.__ic_content,[class*='__ic_']{display:none!important}"
+        ".hero-section .holder,.hero-section .slides,.hero-section .slick-list{height:330px!important;min-height:0!important}")
 CSS = f"""<style>
-{HIDE}
-#lv{{color:{INK};font-family:Rubik,Arial,sans-serif}}
-#lv h2{{color:{GREEN};font-size:34px;font-weight:700;margin:0 0 6px}}
-#lv .lv-intro{{font-size:18px;margin:0 0 18px}}
-#lv .lv-grid{{display:flex;gap:24px;align-items:stretch}}
-#lv .lv-card{{border:1px solid {GREY};border-radius:14px;padding:18px 24px;box-shadow:0 2px 12px rgba(0,0,0,.06)}}
-#lv .lv-count{{width:420px}}
+#lv{{color:{INK};font-family:"RAG Sans",Arial,sans-serif;max-width:1680px;margin:0 auto;padding:0 0 70px;margin-top:-115px}}
+#lv h2{{font-size:40px;font-weight:700;margin:0 0 4px}}
+#lv .lv-intro{{font-size:19px;margin:0 0 16px}}
+#lv .lv-grid{{display:flex;gap:28px;align-items:stretch}}
+#lv .lv-card{{border:1px solid {GREY};border-radius:4px;padding:14px 28px;background:#fff}}
+#lv .lv-count{{width:520px}}
 #lv .lv-map{{flex:1}}
-#lv .lv-label{{font-size:20px;font-weight:700;color:{GREEN};margin-bottom:6px}}
+#lv .lv-label{{font-size:22px;font-weight:700;color:{GREEN};margin-bottom:6px}}
 #lv .lv-bigrow{{display:flex;align-items:flex-end;gap:14px}}
-#lv #lv-big{{font-size:110px;line-height:1;font-weight:700;color:{GREEN}}}
-#lv .lv-of{{font-size:22px;padding-bottom:12px}}
-#lv .lv-bar{{height:10px;border-radius:6px;background:{GREY};margin-top:10px;overflow:hidden}}
+#lv #lv-big{{font-size:104px;line-height:1;font-weight:700;color:{GREEN}}}
+#lv .lv-of{{font-size:24px;padding-bottom:14px}}
+#lv .lv-bar{{height:10px;background:{GREY};margin-top:10px;overflow:hidden}}
 #lv .lv-bar i{{display:block;height:100%;background:{GREEN}}}
-#lv .lv-legend{{display:flex;gap:24px;margin-top:10px;font-size:15px}}
-#lv .lv-legend b{{display:inline-block;width:13px;height:13px;border-radius:3px;margin:0 7px;vertical-align:-1px}}
-#lv .lv-live{{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin-top:12px}}
+#lv .lv-legend{{display:flex;gap:24px;margin-top:10px;font-size:16px}}
+#lv .lv-legend b{{display:inline-block;width:13px;height:13px;margin:0 7px;vertical-align:-1px}}
+#lv .lv-live{{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;margin-top:14px}}
 #lv .lv-live i{{width:12px;height:12px;border-radius:50%;background:{GREEN};display:inline-block}}
 #lv .lv-map svg{{display:block;margin:0 auto}}
-#lv .lv-note{{font-size:15px;margin-top:14px}}
+#lv .lv-note{{font-size:15px;margin:12px 0 0}}
 </style>"""
 
 
-def seat_svg(seats, state, width=620, height=290):
+def seat_svg(seats, state, width=1000, height=250):
     xs = [p[0] for s in seats for p in s["polygon"]]
     ys = [p[1] for s in seats for p in s["polygon"]]
     mnx, mny, mxx, mxy = min(xs), min(ys), max(xs), max(ys)
@@ -89,19 +88,18 @@ def page_html(L, seats, state):
       <div class="lv-bar"><i style="width:{free / n * 100:.1f}%"></i></div>
       <div class="lv-legend"><span><b style="background:{GREEN}"></b>{L["free"]}</span><span><b style="background:{GREY}"></b>{L["busy"]}</span></div>
       <div class="lv-live"><i></i>{L["live"]} · {L["upd"]}</div>
+      <p class="lv-note"><strong>{L["note_t"]}</strong> {L["note"]}</p>
     </div>
     <div class="lv-card lv-map"><div class="lv-label">{L["map"]}</div>{seat_svg(seats, state)}</div>
   </div>
-  <p class="lv-note"><strong>{L["note_t"]}</strong> {L["note"]}</p>
 </div>"""
 
 
 NAV_JS = """(label) => {
-  const cur = [...document.querySelectorAll('.side-nav li')].find(x => x.textContent.trim() === 'ספריות עירוניות');
-  const li = cur.cloneNode(true); li.id = 'live-overview-item'; li.classList.remove('on');
-  const na = li.querySelector('a'); na.classList.remove('on'); na.href = '#';
-  na.lastChild.textContent = label; li.removeAttribute('data-id');
-  cur.parentElement.insertBefore(li, cur.nextSibling);
+  const first = document.querySelector('#page-nav ul > li');
+  const li = first.cloneNode(true); li.id = 'live-overview-item';
+  const na = li.querySelector('a'); na.href = '#'; na.textContent = label;
+  first.after(li);
 }"""
 
 
@@ -113,7 +111,7 @@ def rect(pg, sel):
 def capture(lang, seats, states, out):
     L = STR[lang]
     meta = {"lang": lang, "files": {}, "url": SHOW_URL, "url_live": LIVE_URL, "accent_bgr": ACCENT_BGR,
-            "nav_zoom": 0.62, "caption_band": 0.92}
+            "nav_zoom": 0.9, "caption_band": 0.92}
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome", headless=True)
         pg = b.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=2)
@@ -143,22 +141,22 @@ def capture(lang, seats, states, out):
         pg.screenshot(path=os.path.join(out, f"home_hover_{lang}.png"))
         meta["files"]["home_hover"] = f"home_hover_{lang}.png"
 
-        # --- the live view in the same page: new menu item active, banner title and breadcrumb renamed
+        # --- the live view: shorter hero, new tab active, content replaced
         load(HOME)
         pg.evaluate(NAV_JS, L["menu"])
         pg.evaluate("""(L) => {
-          document.querySelectorAll('.side-nav li.on, .side-nav a.on').forEach(e => e.classList.remove('on'));
-          document.querySelector('#live-overview-item').classList.add('on');
-          document.querySelector('#live-overview-item a').classList.add('on');
-          document.querySelector('h1.page-title').textContent = L.title;
-          const bc = [...document.querySelectorAll('a,span,li')].filter(e => e.children.length === 0 && e.textContent.trim() === 'ספריות עירוניות'
-            && e.getBoundingClientRect().y < 400);
+          const a = document.querySelector('#live-overview-item a');
+          a.style.cssText = 'font-weight:700;border-bottom:3px solid #14967d;padding-bottom:8px';
+          document.querySelector('h1').textContent = L.title;
+          document.querySelectorAll('.hero-section a.btn, .hero-section .btn').forEach(e => e.style.display = 'none');
+          const bc = [...document.querySelectorAll('.breadcrumb *, [class*=breadcrumb] *')].filter(e => e.children.length === 0
+            && e.textContent.trim() === 'ספרייה');
           bc.forEach(e => e.textContent = L.menu);
           document.title = L.title;
         }""", L)
         for k, st in enumerate(states):
             pg.evaluate("""(h) => {
-              document.querySelector('main').innerHTML = h;
+              document.querySelector('.umb-block-list').innerHTML = h;
               document.documentElement.scrollTop = 0;
             }""", page_html(L, seats, st))
             pg.wait_for_timeout(500)
@@ -175,7 +173,7 @@ def capture(lang, seats, states, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seats", required=True)
-    ap.add_argument("--out", default="business/assets/yadlabanim")
+    ap.add_argument("--out", default="business/assets/afeka")
     ap.add_argument("--states", default="23,21", help="comma list: number of FREE seats for each page state")
     ap.add_argument("--langs", default="he,en")
     ap.add_argument("--cache", help="the --cache file written by commercial.py: page states are taken from the video's own run")

@@ -1,10 +1,9 @@
-"""Capture a concept mock-up of a "Live seat availability" page inside the Sourasky Central Library (TAU) site.
+"""Capture a concept mock-up of a "Live seat availability" page inside the Holon Institute of Technology (HIT) library site.
 
-Loads the real public pages (cenlib.tau.ac.il) in headless Chrome, injects one new item in the main menu plus a
-seat-availability page that follows the site's own look (white page, blue title rule, cyan table headers), and
-saves screenshots + meta for business.commercial (--site-assets). Same output layout as ariela_capture.py.
+Loads the real public page (hit.ac.il/students/libary) in headless Chrome, injects one new item in the side
+menu plus a seat-availability view that follows the site's own look (NarkissBlock font, teal accents, tab row under the banner), and saves screenshots + meta for business.commercial (--site-assets).
 
-  python -m business.cenlib_capture --seats configs/seats/classroom.json --out business/assets/cenlib \
+  python -m business.captures.hit_capture --seats configs/seats/classroom.json --out business/assets/hit \
       --cache runtime/mazeh9_dash_noblur_he.pkl --states 23,21
 
 Output is a CONCEPT mock-up, not the real site.
@@ -16,49 +15,51 @@ import pickle
 
 from playwright.sync_api import sync_playwright
 
-HOME = "https://cenlib.tau.ac.il/"
-INNER = "https://cenlib.tau.ac.il/opening-hours-sourasky"
-SHOW_URL, LIVE_URL = "cenlib.tau.ac.il", "cenlib.tau.ac.il/live-seats"
-BLUE, CYAN, GREY, INK = "#1b6aa5", "#0aa6e0", "#d9dee0", "#4a4a4a"
-ACCENT_BGR = [165, 106, 27]  # BLUE as BGR, used by commercial.py for the highlight rings
+HOME = "https://www.hit.ac.il/students/libary/"
+SHOW_URL, LIVE_URL = "hit.ac.il/students/libary", "hit.ac.il/students/libary/live-seats"
+GREEN, GREY, INK = "#007a82", "#d9dee0", "#333f47"
+ACCENT_BGR = [130, 122, 0]  # GREEN as BGR, used by commercial.py for the highlight rings
 
 STR = {
     "he": dict(
-        dir="rtl", align="right", menu="זמינות מושבים", title="זמינות מושבים בזמן אמת",
+        dir="rtl", align="right", menu="זמינות מושבים", title="זמינות מושבים בזמן אמת", h2="זמינות מושבים בזמן אמת",
         intro="כמה מושבים פנויים עכשיו באזורי הלימוד בספרייה. המידע מתעדכן אוטומטית.",
         avail="פנויים עכשיו", of="מתוך {n} מושבים", free="פנוי", busy="תפוס", map="מפת מושבים",
-        free_now="מושבים פנויים כרגע", more="עוד {n}", live="חי", upd="עודכן עכשיו",
+        live="חי", upd="עודכן עכשיו",
         note_t="שימו לב:", note="המידע מתעדכן אוטומטית. לא נשמרות תמונות, רק מצב המושבים."),
     "en": dict(
-        dir="ltr", align="left", menu="Seat availability", title="Live seat availability",
+        dir="ltr", align="left", menu="Seat availability", title="Live seat availability", h2="Live seat availability",
         intro="How many seats are free right now in the library's study areas. Updated automatically.",
         avail="Free right now", of="of {n} seats", free="Free", busy="Occupied", map="Seat map",
-        free_now="Free seats right now", more="+{n} more", live="Live", upd="Updated just now",
+        live="Live", upd="Updated just now",
         note_t="Note:", note="Updates automatically. No images are stored, only seat status."),
 }
 
-HIDE = "#block-sitetau-sitetau-whatsapp-chat,#sliding-popup,.sliding-popup-bottom{display:none!important}"
+HIDE = "#assistant-chat-bot,.sticky_form,.sticky_form_closed,.sticky-form{display:none!important}"
 CSS = f"""<style>
-{HIDE}
-#lv{{font-family:"Open Sans Hebrew",Arial,sans-serif;color:{INK};padding-top:8px}}
-#lv .lv-intro{{font-size:17px;margin:4px 0 22px}}
-#lv .lv-label{{background:{CYAN};color:#fff;font-weight:700;font-size:16px;text-align:center;padding:6px 10px}}
-#lv .lv-box{{border:1px solid {GREY};border-top:0;padding:18px 22px;margin-bottom:22px}}
-#lv .lv-bigrow{{display:flex;align-items:flex-end;gap:18px}}
-#lv #lv-big{{font-size:120px;line-height:1;font-weight:700;color:{BLUE}}}
-#lv .lv-of{{font-size:24px;padding-bottom:14px}}
-#lv .lv-bar{{height:10px;background:{GREY};margin-top:10px}}
-#lv .lv-bar i{{display:block;height:100%;background:{BLUE}}}
-#lv .lv-legend{{display:flex;gap:26px;margin-top:10px;font-size:15px}}
-#lv .lv-legend b{{display:inline-block;width:13px;height:13px;margin:0 7px;vertical-align:-1px}}
+#lv{{color:{INK};padding-top:10px;font-family:"NarkissBlock",Arial,sans-serif}}
+#lv h2{{font-size:34px;font-weight:700;margin:0 0 4px}}
+#lv .lv-intro{{font-size:18px;margin:0 0 16px}}
+#lv .lv-grid{{display:flex;gap:20px;align-items:stretch}}
+#lv .lv-card{{border:1px solid {GREY};border-radius:12px;padding:14px 22px;background:#fff}}
+#lv .lv-count{{width:370px}}
+#lv .lv-map{{flex:1}}
+#lv .lv-label{{font-size:20px;font-weight:700;color:{GREEN};margin-bottom:4px}}
+#lv .lv-bigrow{{display:flex;align-items:flex-end;gap:12px}}
+#lv #lv-big{{font-size:96px;line-height:1;font-weight:700;color:{GREEN}}}
+#lv .lv-of{{font-size:20px;padding-bottom:12px}}
+#lv .lv-bar{{height:10px;border-radius:6px;background:{GREY};margin-top:8px;overflow:hidden}}
+#lv .lv-bar i{{display:block;height:100%;background:{GREEN}}}
+#lv .lv-legend{{display:flex;gap:22px;margin-top:8px;font-size:15px}}
+#lv .lv-legend b{{display:inline-block;width:13px;height:13px;border-radius:3px;margin:0 7px;vertical-align:-1px}}
 #lv .lv-live{{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin-top:12px}}
-#lv .lv-live i{{width:12px;height:12px;border-radius:50%;background:{BLUE};display:inline-block}}
-#lv .lv-mapcard svg{{display:block;margin:0 auto}}
-#lv .lv-note{{font-size:15px;line-height:1.4}}
+#lv .lv-live i{{width:12px;height:12px;border-radius:50%;background:{GREEN};display:inline-block}}
+#lv .lv-map svg{{display:block;margin:0 auto}}
+#lv .lv-note{{font-size:14px;margin:10px 0 0}}
 </style>"""
 
 
-def seat_svg(seats, state, width=780, height=300):
+def seat_svg(seats, state, width=470, height=270):
     xs = [p[0] for s in seats for p in s["polygon"]]
     ys = [p[1] for s in seats for p in s["polygon"]]
     mnx, mny, mxx, mxy = min(xs), min(ys), max(xs), max(ys)
@@ -67,7 +68,7 @@ def seat_svg(seats, state, width=780, height=300):
     polys = []
     for s, occ in zip(seats, state):
         pts = " ".join(f"{(x - mnx) * sc + ox:.1f},{(y - mny) * sc + oy:.1f}" for x, y in s["polygon"])
-        polys.append(f'<polygon points="{pts}" fill="{GREY if occ else BLUE}" stroke="#fff" stroke-width="2"/>')
+        polys.append(f'<polygon points="{pts}" fill="{GREY if occ else GREEN}" stroke="#fff" stroke-width="2"/>')
     return f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}">{"".join(polys)}</svg>'
 
 
@@ -76,30 +77,27 @@ def page_html(L, seats, state):
     free = state.count(False)
     return f"""{CSS}
 <div id="lv" dir="{L['dir']}" style="text-align:{L['align']}">
+  <h2>{L["h2"]}</h2>
   <p class="lv-intro">{L["intro"]}</p>
-  <div class="lv-label">{L["avail"]}</div>
-  <div class="lv-box">
-    <div class="lv-bigrow"><span id="lv-big">{free}</span><span class="lv-of">{L["of"].format(n=n)}</span></div>
-    <div class="lv-bar"><i style="width:{free / n * 100:.1f}%"></i></div>
-    <div class="lv-legend"><span><b style="background:{BLUE}"></b>{L["free"]}</span><span><b style="background:{GREY}"></b>{L["busy"]}</span></div>
-    <div class="lv-live"><i></i>{L["live"]} · {L["upd"]}</div>
+  <div class="lv-grid">
+    <div class="lv-card lv-count">
+      <div class="lv-label">{L["avail"]}</div>
+      <div class="lv-bigrow"><span id="lv-big">{free}</span><span class="lv-of">{L["of"].format(n=n)}</span></div>
+      <div class="lv-bar"><i style="width:{free / n * 100:.1f}%"></i></div>
+      <div class="lv-legend"><span><b style="background:{GREEN}"></b>{L["free"]}</span><span><b style="background:{GREY}"></b>{L["busy"]}</span></div>
+      <div class="lv-live"><i></i>{L["live"]} · {L["upd"]}</div>
+      <p class="lv-note"><strong>{L["note_t"]}</strong> {L["note"]}</p>
+    </div>
+    <div class="lv-card lv-map"><div class="lv-label">{L["map"]}</div>{seat_svg(seats, state)}</div>
   </div>
-  <div class="lv-label">{L["map"]}</div>
-  <div class="lv-box lv-mapcard">{seat_svg(seats, state)}</div>
-  <p class="lv-note"><strong>{L["note_t"]}</strong> {L["note"]}</p>
 </div>"""
 
 
 NAV_JS = """(label) => {
-  const a = [...document.querySelectorAll('li.depth-1 > a')].find(x => x.textContent.trim() === 'צרו קשר');
-  const li = a.parentElement.cloneNode(true); li.id = 'live-overview-item';
-  const na = li.querySelector('a'); na.href = '#'; na.textContent = label; na.removeAttribute('title');
-  na.setAttribute('aria-label', label);
-  a.parentElement.parentElement.insertBefore(li, a.parentElement);
-  // keep the whole menu on one line with the extra item
-  const st = document.createElement('style');
-  st.textContent = 'li.depth-1 > a{margin:0 5px!important}ul.menu.depth-1{white-space:nowrap}';
-  document.head.appendChild(st);
+  const first = document.querySelector('#myTab li');
+  const li = first.cloneNode(true); li.id = 'live-overview-item';
+  const a = li.querySelector('a'); a.href = '#'; a.classList.remove('go_to'); a.textContent = label;
+  first.parentElement.insertBefore(li, first);
 }"""
 
 
@@ -110,7 +108,8 @@ def rect(pg, sel):
 
 def capture(lang, seats, states, out):
     L = STR[lang]
-    meta = {"lang": lang, "files": {}, "url": SHOW_URL, "url_live": LIVE_URL, "accent_bgr": ACCENT_BGR}
+    meta = {"lang": lang, "files": {}, "url": SHOW_URL, "url_live": LIVE_URL, "accent_bgr": ACCENT_BGR,
+            "nav_zoom": 0.80, "caption_band": 0.92}
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome", headless=True)
         pg = b.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=2)
@@ -140,24 +139,28 @@ def capture(lang, seats, states, out):
         pg.screenshot(path=os.path.join(out, f"home_hover_{lang}.png"))
         meta["files"]["home_hover"] = f"home_hover_{lang}.png"
 
-        # --- the live page inside an inner page of the site (own header, menu, sidebar, title)
-        load(INNER)
+        # --- the live view: new item active, hero title and breadcrumb renamed
+        load(HOME)
         pg.evaluate(NAV_JS, L["menu"])
         pg.evaluate("""(L) => {
-          document.querySelector('h1.tau-title-element').textContent = L.title;
+          document.querySelector('#live-overview-item a').style.cssText += ';font-weight:700;color:#007a82;border-bottom:3px solid #007a82';
+          document.querySelector('h1').textContent = L.title;
           document.title = L.title;
-          document.querySelectorAll('a.active').forEach(a => { a.textContent = L.menu; a.href = '#'; });
-          const upd = document.querySelector('.region-content');
+          document.querySelectorAll('#banner img, #banner picture, #banner video').forEach(e => { e.style.cssText += ';height:150px!important;width:100%;object-fit:cover;object-position:center 30%'; });
+          const bn = document.querySelector('#banner'); bn.querySelectorAll('div').forEach(d => { if (d.getBoundingClientRect().height > 300) d.style.cssText += ';height:150px!important;overflow:hidden'; });
         }""", L)
         for k, st in enumerate(states):
             pg.evaluate("""(h) => {
-              document.querySelector('#block-system-main').innerHTML = h;
+              const m = document.querySelector('main');
+              ['#details', '#search', '.news_box', '#new', '#publish'].forEach(q => document.querySelectorAll(q).forEach(e => e.remove()));
+              [...m.children].filter(k => k.id !== 'banner' && k.id !== 'menus').forEach(k => k.remove());
+              document.querySelector('#menus').insertAdjacentHTML('afterend', '<section id="lv-wrap" style="padding:28px 0 40px"><div class="container w_90">' + h + '</div></section>');
               document.documentElement.scrollTop = 0;
             }""", page_html(L, seats, st))
             pg.wait_for_timeout(500)
             if k == 0:
                 meta["big"] = rect(pg, "#lv-big")
-                meta["map"] = rect(pg, ".lv-mapcard svg")
+                meta["map"] = rect(pg, ".lv-map svg")
             meta["files"][f"live_{k}"] = shot(f"live_{lang}_{k}.png")
         b.close()
     with open(os.path.join(out, f"meta_{lang}.json"), "w") as f:
@@ -168,7 +171,7 @@ def capture(lang, seats, states, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seats", required=True)
-    ap.add_argument("--out", default="business/assets/cenlib")
+    ap.add_argument("--out", default="business/assets/hit")
     ap.add_argument("--states", default="23,21", help="comma list: number of FREE seats for each page state")
     ap.add_argument("--langs", default="he,en")
     ap.add_argument("--cache", help="the --cache file written by commercial.py: page states are taken from the video's own run")

@@ -4,7 +4,7 @@ Loads the real public page (coing.co/TLV_mazeh9) in headless Chrome, injects one
 spaces plus a seat-availability page that follows the site's own look (Heebo, teal/pink, rounded cards),
 and saves screenshots + meta for business.commercial (--site-assets).
 
-  python -m business.mazeh9_capture --seats configs/seats/classroom.json --out business/assets/mazeh9 --states 23,21
+  python -m business.captures.mazeh9_capture --seats configs/seats/classroom.json --out business/assets/mazeh9 --states 23,21
 
 Nothing is submitted to the site; the changes exist only in the local browser session.
 Output is a CONCEPT mock-up, not the real site. Same output layout as ariela_capture.py.

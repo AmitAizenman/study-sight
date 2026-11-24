@@ -17,7 +17,7 @@ study_sight/
 configs/seats/       seat polygon files (one per camera view)
 business/            everything for marketing, outside the package (extra requirements, see below)
   commercial*.py, pitch_video.py   pitch / commercial video generators
-  *_capture.py                     per-client website mock-up screenshot scripts
+  captures/*_capture.py            per-client website mock-up screenshot scripts
   commercial_text*.json            video text (he / en)
   assets/                          brand logo (tracked) + client screenshots (git-ignored)
   pitches/                         rendered videos per client (git-ignored)
@@ -71,12 +71,12 @@ Useful monitor options: `--show` (preview window), `--out-video FILE` (stores im
     --out business/pitches/myclient/commercial.mp4 --copy business/commercial_text.json
 
 # commercial with a "live seats" page inside a client's own website (Chrome needed for the capture step)
-.venv/bin/python -m business.mta_capture --seats configs/seats/classroom.json --out business/assets/mta
+.venv/bin/python -m business.captures.mta_capture --seats configs/seats/classroom.json --out business/assets/mta
 .venv/bin/python -m business.commercial --source VIDEO --seats configs/seats/classroom.json --lang he \
     --site-assets business/assets/mta --out business/pitches/mta/commercial-mta-he.mp4
 ```
 
-Each `*_capture.py` builds the screenshots for one client site (`ariela`, `mazeh9`, `cenlib`, `yadlabanim`, `afeka`,
+Each `business/captures/*_capture.py` builds the screenshots for one client site (`ariela`, `mazeh9`, `cenlib`, `yadlabanim`, `afeka`,
 `smkb`, `mta`) into `business/assets/<client>/`. Add `--no-blur` to `commercial` only for footage you may show.
 `commercial_text_mazeh9.json` is an alternative copy deck (`--copy`).
 
@@ -86,7 +86,7 @@ seated people count. Rebuild it with:
 
 ```bash
 CACHE=runtime/cam3_dash_noblur_he.pkl   # first use builds it (~4 min), later renders reuse it
-.venv/bin/python -m business.mta_capture --seats configs/seats/cam3.json --out business/assets/mta --cache $CACHE --states 50,47
+.venv/bin/python -m business.captures.mta_capture --seats configs/seats/cam3.json --out business/assets/mta --cache $CACHE --states 50,47
 .venv/bin/python -m business.commercial --source external_data/14829633_3840_2160_30fps.mp4 --seats configs/seats/cam3.json \
     --lang he --no-blur --model models/yolo26m.pt --pose-model models/yolo26m-pose.pt --copy business/commercial_text.json \
     --site-assets business/assets/mta --cache $CACHE --out business/pitches/mta/commercial-mta-he-noblur-v2.mp4
