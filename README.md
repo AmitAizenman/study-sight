@@ -95,6 +95,12 @@ CACHE=runtime/cam3_dash_noblur_he.pkl   # first use builds it (~4 min), later re
 classroom versions (`*-he-noblur.mp4`) are kept next to the v2 files. `ariela_capture` takes the cache via the
 `STATES_PKL` environment variable instead of `--cache`.
 
+**Current template (v5)**: the commercial runs camera + features, the client's website with a new "זמינות מושבים" menu item,
+a plain-words privacy slide (add `--no-privacy` to drop it), the product dashboards, then the end card. Name outputs
+`business/pitches/<institution>/<institution>-Study-Sight.mp4`. New captures are `colman`, `hit`, `shenkar` and `biu`
+(`biu_capture` is built from your own screenshot `business/assets/biu/home.png`, because that site blocks automated browsers).
+The recipe for a new institution is in `.claude/skills/pitch-video/SKILL.md`.
+
 ## Privacy and data
 
 - The monitor writes only per-seat status. Images are saved only if you pass `--out-video` / `--out-image`.

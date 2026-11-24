@@ -31,11 +31,14 @@ CROP = (110, 1060, 20, 1900)  # y0, y1, x0, x1 of the dashboard composite (drops
 T_DASH_IN, T_ZOOM0, T_ZOOM1 = 3.0, 6.7, 8.7
 T_COPY_FADE = 14.6          # feature text fades 14.6 -> 15.2
 T_DASH_FADE = 14.4          # camera+dashboard fades 14.4 -> 15.4
-T_UI0, T_UI1 = 15.1, 20.5   # product dashboard scene (exit fade in the last 0.7 s)
+T_UI0, T_UI1 = 15.1, 20.5   # product dashboard scene (exit fade in the last 0.7 s); main() moves it to the end
+T_UI_SRC = 15.1             # time of the source clip the dashboard scene starts from (its live seat states)
 T_LOGO = 20.6               # end card
 SITE = None                 # website-demo assets (set in main when --site-assets is given)
 SHOW_CONCEPT = False        # small 'Concept preview' tag on the website-demo scene (off by default)
 T_SITE0, T_SITE_LEN = 20.3, 11.8
+PRIVACY = True              # 'privacy and security' slide before the end card (turn off with --no-privacy)
+T_PRIV0, T_PRIV_LEN = 0.0, 7.2  # set in main() once the earlier scenes are known
 
 # palette (BGR)
 SKY, MINT, INDIGO = (252, 211, 125), (153, 211, 52), (248, 140, 129)
@@ -267,7 +270,14 @@ COPY = {
                site_p2=("ONE NEW CATEGORY", "Live overview, added to your menu."),
                site_p3=("INSIDE YOUR SITE", "Live availability, in your own look."),
                site_concept="Concept preview, not the live site",
-               ui_chips=["On any phone or computer", "Updated every second", "Find a free seat before you go"]),
+               ui_chips=["On any phone or computer", "Updated every second", "Find a free seat before you go"],
+               priv_label="PRIVACY AND SECURITY", priv_title="Everything stays with you.",
+               priv_sub="No video ever leaves the library.",
+               priv_cards=[("It all happens on site", ["The system runs on one computer", "inside your library. No video is", "sent out, anywhere."]),
+                           ("No pictures are kept", ["It stores one thing only: is the", "seat free or taken. No recordings,", "and no idea who is sitting."]),
+                           ("Used around the world", ["Similar solutions are already", "in use in many places", "around the world."])],
+               priv_close="Only the seat status (free or taken) reaches your website.",
+               priv_src="Reference: Sensors (MDPI) 2020, 20(13), 3716 · mdpi.com/1424-8220/20/13/3716"),
     "he": dict(h1="רואים כל מושב.", h2="בזמן אמת.",
                rows=[("זיהוי בזמן אמת", "מזהה אנשים ומעדכן זמינות בכל שנייה."),
                      ("זמינות חיה", "פנוי או תפוס, מושב אחר מושב, בכל מסך."),
@@ -283,7 +293,14 @@ COPY = {
                site_p2=("קטגוריה חדשה אחת", "סקירה חיה, בתפריט שלכם."),
                site_p3=("בתוך האתר שלכם", "זמינות בזמן אמת, בעיצוב שלכם."),
                site_concept="הדמיה, לא האתר הפעיל",
-               ui_chips=["בכל טלפון או מחשב", "מתעדכן בכל שנייה", "מוצאים מושב פנוי לפני שיוצאים"]),
+               ui_chips=["בכל טלפון או מחשב", "מתעדכן בכל שנייה", "מוצאים מושב פנוי לפני שיוצאים"],
+               priv_label="פרטיות ואבטחה", priv_title="הכול נשאר אצלכם.",
+               priv_sub="אף סרטון לא יוצא מהספרייה.",
+               priv_cards=[("הכול קורה אצלכם", ["המערכת פועלת על מחשב אחד", "בתוך הספרייה. שום סרטון", "לא נשלח החוצה, לשום מקום."]),
+                           ("לא שומרים תמונות", ["נשמר רק דבר אחד: האם המושב", "פנוי או תפוס. בלי הקלטות,", "ובלי לדעת מי יושב."]),
+                           ("בשימוש בכל העולם", ["פתרונות כאלה כבר בשימוש", "במקומות רבים", "ברחבי העולם."])],
+               priv_close="רק מצב המושבים (פנוי או תפוס) מגיע לאתר שלכם.",
+               priv_src="מקור: Sensors (MDPI) 2020, 20(13), 3716 · mdpi.com/1424-8220/20/13/3716"),
 }
 ROW_COLORS = [MINT, INDIGO, SKY, MINT]
 
@@ -581,6 +598,76 @@ def site_page(L, A):
     return pg
 
 
+def draw_priv_icon(fr, kind, cx, cy, color, a):
+    """Simple line icons (computer, camera with a slash, globe) drawn with OpenCV."""
+    ov = fr.copy()
+    AA = cv2.LINE_AA
+    if kind == "computer":
+        cv2.rectangle(ov, (cx - 54, cy - 40), (cx + 54, cy + 26), color, 5, AA)
+        cv2.line(ov, (cx, cy + 26), (cx, cy + 46), color, 5, AA)
+        cv2.line(ov, (cx - 26, cy + 48), (cx + 26, cy + 48), color, 5, AA)
+        cv2.rectangle(ov, (cx - 14, cy - 12), (cx + 14, cy + 10), color, -1, AA)  # lock
+        cv2.ellipse(ov, (cx, cy - 12), (9, 12), 0, 180, 360, color, 4, AA)
+    elif kind == "camera":
+        cv2.rectangle(ov, (cx - 50, cy - 26), (cx + 50, cy + 32), color, 5, AA)
+        cv2.rectangle(ov, (cx - 20, cy - 40), (cx + 8, cy - 26), color, 5, AA)
+        cv2.circle(ov, (cx, cy + 3), 16, color, 5, AA)
+        cv2.line(ov, (cx - 60, cy - 44), (cx + 60, cy + 50), UI_CARD, 14, AA)  # gap around the slash
+        cv2.line(ov, (cx - 60, cy - 44), (cx + 60, cy + 50), color, 6, AA)
+    else:  # globe
+        r = 48
+        cv2.circle(ov, (cx, cy), r, color, 5, AA)
+        cv2.ellipse(ov, (cx, cy), (20, r), 0, 0, 360, color, 4, AA)
+        cv2.line(ov, (cx - r, cy), (cx + r, cy), color, 4, AA)
+        for dy in (-24, 24):
+            half = int(math.sqrt(r * r - dy * dy))
+            cv2.line(ov, (cx - half, cy + dy), (cx + half, cy + dy), color, 4, AA)
+    fr[:] = (fr * (1 - a) + ov * a).astype(np.uint8)
+
+
+def draw_priv_scene(fr, t, C, rtl):
+    """Plain-words reassurance slide: stays on site, no pictures kept, used worldwide."""
+    L = t - T_PRIV0
+    a_scene = e_out(prog(L, 0.0, 0.6)) * (1 - e_io(prog(L, T_PRIV_LEN - 0.5, T_PRIV_LEN)))
+    if a_scene <= 0:
+        return
+    tmp = fr.copy()
+    cxm = W // 2
+
+    def rise(t0, dur=0.55):
+        p = prog(L, t0, t0 + dur)
+        return e_out(p), 24 * (1 - e_out(p))
+
+    a, dy = rise(0.2)
+    centered_text(tmp, cxm, 96 + dy, C["priv_label"], 24, SKY, a, bold=True)
+    a, dy = rise(0.4)
+    centered_text(tmp, cxm, 140 + dy, C["priv_title"], 78, WHITE, a, bold=True)
+    a, dy = rise(0.7)
+    centered_text(tmp, cxm, 252 + dy, C["priv_sub"], 34, MUTED_T, a)
+    cw, ch, gap = 520, 400, 40
+    left = (W - (3 * cw + 2 * gap)) // 2
+    top = 360
+    kinds, cols = ["computer", "camera", "globe"], [MINT, SKY, INDIGO]
+    for i, (title, lines) in enumerate(C["priv_cards"]):
+        slot = (2 - i) if rtl else i  # Hebrew reads right to left: first card on the right
+        x = left + slot * (cw + gap)
+        a, dy = rise(1.0 + 0.7 * i, 0.6)
+        if a <= 0:
+            continue
+        y = int(top + dy)
+        mp.blend_rr(tmp, x, y, cw, ch, 28, UI_LINE, a)
+        mp.blend_rr(tmp, x + 2, y + 2, cw - 4, ch - 4, 26, UI_CARD, a)
+        draw_priv_icon(tmp, kinds[i], x + cw // 2, y + 100, cols[i], a)
+        centered_text(tmp, x + cw // 2, y + 180, title, 36, WHITE, a, bold=True)
+        for j, ln in enumerate(lines):
+            centered_text(tmp, x + cw // 2, y + 244 + j * 38, ln, 25, MUTED_T, a)
+    a, dy = rise(3.4)
+    centered_text(tmp, cxm, 830 + dy, C["priv_close"], 34, WHITE, a, bold=True)
+    a, dy = rise(4.0)
+    centered_text(tmp, cxm, 960 + dy, C["priv_src"], 20, SLATE if False else MUTED_T, a * 0.8)
+    fr[:] = (fr * (1 - a_scene) + tmp * a_scene).astype(np.uint8)
+
+
 def draw_cursor(fr, x, y, a=1.0, k=1.25):
     pts = (np.array([[0, 0], [0, 26], [6.5, 20.5], [11, 31], [15, 29], [10.5, 19], [19, 19]], np.float32) * k
            + np.array([x, y], np.float32)).astype(np.int32)
@@ -714,9 +801,12 @@ def scene(t, dash_frames, states, src_fps, rtl, lang):
             draw_copy(tmp, t, rtl, C)
             fr[:] = (fr * (1 - a_all) + tmp * a_all).astype(np.uint8) if a_all < 1 else tmp
     if T_UI0 <= t < T_UI1:
-        draw_ui_scene(fr, t, states[idx], C, rtl)
+        ui_idx = int(clamp((t - T_UI0 + T_UI_SRC - T_DASH_IN) * src_fps, 0, len(dash_frames) - 1))
+        draw_ui_scene(fr, t, states[ui_idx], C, rtl)
     if SITE is not None and T_SITE0 <= t < T_SITE0 + T_SITE_LEN + 0.05:
         draw_site_scene(fr, t, C, rtl)
+    if PRIVACY and T_PRIV0 <= t < T_PRIV0 + T_PRIV_LEN + 0.05:
+        draw_priv_scene(fr, t, C, rtl)
     if t >= T_LOGO - 0.1:
         q = e_out(prog(t, T_LOGO, T_LOGO + 1.0))
         draw_logo(fr, (t - T_LOGO) * 1.7, a=q)
@@ -770,7 +860,7 @@ def build_dash_frames(args):
 
 
 def main():
-    global LOGO, BRAND, TAGLINE, SEATS, SITE, T_LOGO, DURATION, SHOW_CONCEPT
+    global LOGO, BRAND, TAGLINE, SEATS, SITE, T_LOGO, DURATION, SHOW_CONCEPT, PRIVACY, T_PRIV0, T_SITE0, T_UI0, T_UI1
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", required=True)
     ap.add_argument("--seats", required=True)
@@ -788,6 +878,7 @@ def main():
     ap.add_argument("--no-blur", action="store_true", help="do NOT pixelate heads (only for footage you may show)")
     ap.add_argument("--copy", help="JSON file with the video text (see business/commercial_text.json); overrides the built-in text")
     ap.add_argument("--concept-tag", action="store_true", help="show a small 'Concept preview, not the live site' tag on the website scene")
+    ap.add_argument("--no-privacy", action="store_true", help="leave out the 'privacy and security' slide")
     ap.add_argument("--site-assets", help="folder from ariela_capture.py: adds the 'Live overview inside the client site' scene")
     ap.add_argument("--cache", help="reuse/store rendered dashboard frames here (speeds up iteration)")
     ap.add_argument("--stills", help="comma-separated times (s): write PNG stills next to --out and exit")
@@ -810,10 +901,21 @@ def main():
         if LOGO.shape[2] == 3:
             LOGO = np.dstack([LOGO, np.full(LOGO.shape[:2], 255, np.uint8)])
 
+    PRIVACY = not args.no_privacy
+    # order: intro, camera + features, [client website], [privacy], product dashboards, end card
+    nxt = T_UI0  # first free moment after the camera scene
     if args.site_assets:
         SITE = load_site(args.site_assets, args.lang)
-        T_LOGO = T_SITE0 + T_SITE_LEN + 0.1
-        DURATION = T_LOGO + 4.2
+        T_SITE0 = nxt + 0.1
+        nxt = T_SITE0 + T_SITE_LEN
+    if PRIVACY:
+        T_PRIV0 = nxt - 0.1
+        nxt = T_PRIV0 + T_PRIV_LEN
+    ui_len = T_UI1 - T_UI0
+    T_UI0 = nxt - 0.1
+    T_UI1 = T_UI0 + ui_len
+    T_LOGO = T_UI1 + 0.1
+    DURATION = T_LOGO + 4.2
     dash_frames, states, src_fps = build_dash_frames(args)
     rtl = args.lang == "he"
     mp.LANG = args.lang
