@@ -27,7 +27,7 @@ The privacy slide stays on (never pass `--no-privacy`). Keep its wording simple:
 2. **Write `business/captures/<client>_capture.py`** by copying the closest existing one: `colman_capture.py` (top menu bar), `shenkar_capture.py` (side menu), `hit_capture.py` (tab row), `mta_capture.py` / `smkb_capture.py` (side menu), `biu_capture.py` (built from your own screenshot). It saves screenshots and `meta_he.json` into `business/assets/<client>/`.
 3. **Capture** with the cached dashboard states (49 and 46 free seats occur in the library clip):
    ```bash
-   .venv/bin/python -m business.<client>_capture --seats configs/seats/cam3.json --out business/assets/<client> \
+   .venv/bin/python -m business.captures.<client>_capture --seats configs/seats/cam3.json --out business/assets/<client> \
        --cache runtime/cam3_gate_dash_noblur_he.pkl --states 49,46 --langs he
    ```
 4. **Render:**
